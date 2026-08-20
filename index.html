@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FLOW PRO | Neural Interface v4.5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           🎨 DESIGN SYSTEM & THEMES
+           ========================================= */
+        :root {
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --header-height: 70px;
+            
+            /* Spectral Colors */
+            --spec-low: #ff4d4d;
+            --spec-mid: #00e676;
+            --spec-high: #2979ff;
+        }
+
+        /* --- MODOS (TEMAS ATUALIZADOS) --- */
+        body[data-mode="focus"] {
+            --bg-color: #050814; --surface-glass: rgba(10, 15, 30, 0.7); --surface-border: rgba(100, 150, 255, 0.1);
+            --text-primary: #ECEFF4; --text-secondary: #8E95A3; --accent-color: #5DADE2; --accent-glow: rgba(93, 173, 226, 0.3);
+            --aurora-1: #1F2845; --aurora-2: #0F1220;
+        }
+        body[data-mode="study"] {
+            --bg-color: #121212; --surface-glass: rgba(40, 40, 40, 0.6); --surface-border: rgba(255, 255, 255, 0.15);
+            --text-primary: #FFFFFF; --text-secondary: #AAAAAA; --accent-color: #B0B0B0; --accent-glow: rgba(255, 255, 255, 0.1);
+            --aurora-1: #2A2A2A; --aurora-2: #181818;
+        }
+        body[data-mode="mask"] {
+            --bg-color: #0D001A; --surface-glass: rgba(30, 0, 40, 0.6); --surface-border: rgba(180, 50, 255, 0.2);
+            --text-primary: #EAD1FF; --text-secondary: #9D85B0; --accent-color: #9D4EDD; --accent-glow: rgba(157, 78, 221, 0.3);
+            --aurora-1: #240046; --aurora-2: #10002B;
+        }
+        body[data-mode="sleep"] {
+            --bg-color: #0F0A00; --surface-glass: rgba(30, 20, 0, 0.6); --surface-border: rgba(255, 200, 0, 0.1);
+            --text-primary: #FFE6A0; --text-secondary: #8A7A50; --accent-color: #FFC300; --accent-glow: rgba(255, 195, 0, 0.2);
+            --aurora-1: #332200; --aurora-2: #140D00;
+        }
+        body[data-mode="custom"] {
+            --bg-color: #081010; --surface-glass: rgba(10, 30, 30, 0.7); --surface-border: rgba(0, 255, 200, 0.2);
+            --text-primary: #E0FFFA; --text-secondary: #709090; --accent-color: #20B2AA; --accent-glow: rgba(32, 178, 170, 0.4);
+            --aurora-1: #0F2D2D; --aurora-2: #051010;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-color); color: var(--text-primary);
+            height: 100vh; width: 100vw; overflow: hidden;
+            transition: background-color 1.2s var(--ease-out-expo), color 0.8s ease;
+            display: flex; flex-direction: column;
+        }
+
+        #visualizerCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; opacity: 0.6; transition: opacity 2s ease;
+        }
+
+        .app-container {
+            flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+            position: relative; z-index: 10; padding: 20px;
+            max-width: 1200px; margin: 0 auto; width: 100%;
+        }
+
+        /* HEADER & MASTER VOL */
+        .hud-top {
+            display: flex; justify-content: space-between; align-items: center;
+            height: var(--header-height);
+        }
+        
+        .logo { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.5px; color: var(--text-primary); }
+
+        .master-vol-container {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 20px;
+            border: 1px solid var(--surface-border);
+            min-width: 180px;
+        }
+        .master-vol-label { font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; white-space: nowrap; }
+        .master-slider { flex: 1; accent-color: var(--accent-color); cursor: pointer; }
+        .vol-value { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; width: 30px; text-align: right; color: var(--accent-color); }
+
+        /* HERO SECTION */
+        .hero-section {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; position: relative;
+        }
+
+        .main-visualizer {
+            width: 260px; height: 260px; border-radius: 50%;
+            border: 1px solid var(--surface-border); position: relative;
+            display: flex; justify-content: center; align-items: center; margin-bottom: 40px;
+            transition: all 0.5s var(--ease-out-expo);
+        }
+        body[data-playing="true"] .main-visualizer {
+            border-color: var(--accent-color); box-shadow: 0 0 60px var(--accent-glow);
+        }
+
+        .play-btn {
+            width: 70px; height: 70px; border-radius: 50%; border: none;
+            background: var(--text-primary); color: var(--bg-color);
+            font-size: 1.5rem; cursor: pointer; transition: transform 0.2s var(--ease-out-expo);
+            z-index: 20; display: flex; justify-content: center; align-items: center;
+        }
+        .play-btn:hover { transform: scale(1.1); }
+        .play-btn:active { transform: scale(0.95); }
+
+        .mode-info { opacity: 0; animation: fadeIn 1s forwards 0.5s; }
+        .mode-title { font-size: 2.2rem; font-weight: 200; margin-bottom: 8px; letter-spacing: -1px; }
+        .mode-desc { font-size: 0.85rem; color: var(--text-secondary); max-width: 380px; line-height: 1.5; margin: 0 auto; }
+
+        /* CONTROLS */
+        .mode-selector {
+            display: flex; gap: 8px; overflow-x: auto;
+            background: var(--surface-glass); padding: 8px; border-radius: 20px;
+            border: 1px solid var(--surface-border); backdrop-filter: blur(20px);
+            margin-bottom: 20px;
+        }
+        .mode-btn {
+            background: transparent; border: none; padding: 12px 10px; border-radius: 14px;
+            color: var(--text-secondary); cursor: pointer; transition: all 0.3s;
+            display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; min-width: 60px;
+        }
+        .mode-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+        .mode-btn.active { background: rgba(255,255,255,0.08); color: var(--accent-color); }
+        .mode-btn.custom-mode { border: 1px solid rgba(255,255,255,0.1); }
+        .mode-btn.custom-mode.active { border-color: var(--accent-color); background: rgba(255,255,255,0.12); box-shadow: 0 0 15px var(--accent-glow); }
+
+        .control-bar { display: flex; justify-content: center; gap: 20px; padding-bottom: 10px; }
+        .icon-btn {
+            background: transparent; border: 1px solid var(--surface-border); color: var(--text-secondary);
+            width: 45px; height: 45px; border-radius: 50%; cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover { border-color: var(--text-primary); color: var(--text-primary); transform: translateY(-2px); }
+
+        /* DRAWERS & MENUS */
+        .drawer {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 75vh;
+            background: var(--bg-color); border-top: 1px solid var(--surface-border);
+            border-radius: 30px 30px 0 0; transform: translateY(110%);
+            transition: transform 0.5s var(--ease-out-expo); z-index: 100;
+            display: flex; flex-direction: column; padding: 30px; box-shadow: 0 -20px 50px rgba(0,0,0,0.5);
+        }
+        .drawer.open { transform: translateY(0); }
+        .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .drawer-content { flex: 1; overflow-y: auto; padding-bottom: 50px; }
+
+        .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+        .channel-strip {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border);
+            border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .channel-name { font-size: 0.7rem; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; }
+        .channel-val { font-family: 'JetBrains Mono'; font-size: 0.7rem; color: var(--accent-color); }
+
+        /* --- DETAILED ANALYSIS CARD --- */
+        .analysis-card {
+            background: rgba(0,0,0,0.3); border: 1px solid var(--surface-border);
+            border-radius: 12px; padding: 20px; margin-bottom: 20px;
+        }
+        
+        .detailed-spectrum {
+            display: flex; flex-direction: column; gap: 15px; margin-top: 20px;
+        }
+
+        .spectrum-section-container {
+            width: 100%;
+        }
+
+        .spec-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+        }
+        .spec-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+        .spec-value { font-family: 'JetBrains Mono'; font-size: 0.7rem; opacity: 0.7; }
+
+        .viz-bars-container {
+            display: flex; align-items: flex-end; gap: 1px; height: 60px;
+            background: rgba(255,255,255,0.03); border-radius: 6px; padding: 4px; border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .viz-bar {
+            flex: 1; background: #555; border-radius: 1px; min-width: 2px;
+            transition: height 0.05s ease;
+        }
+
+        /* Colors for sections */
+        .bars-low .viz-bar { background: var(--spec-low); box-shadow: 0 0 5px rgba(255, 77, 77, 0.4); }
+        .bars-mid .viz-bar { background: var(--spec-mid); box-shadow: 0 0 5px rgba(0, 230, 118, 0.4); }
+        .bars-high .viz-bar { background: var(--spec-high); box-shadow: 0 0 5px rgba(41, 121, 255, 0.4); }
+        
+        .spec-title.low { color: var(--spec-low); }
+        .spec-title.mid { color: var(--spec-mid); }
+        .spec-title.high { color: var(--spec-high); }
+
+        .detection-status {
+            font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--text-primary);
+            background: rgba(255,255,255,0.05); padding: 8px; border-radius: 6px; text-align: center;
+            border: 1px solid transparent; transition: 0.3s; margin-top: 20px;
+        }
+        .detection-status.active { border-color: var(--accent-color); background: rgba(255,255,255,0.1); }
+
+        /* HIDDEN MENU */
+        #hiddenMenuOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); z-index: 1500;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .hidden-menu-container {
+            width: 100%; max-width: 500px; max-height: 80vh; overflow-y: auto;
+            background: var(--bg-color); border: 1px solid var(--accent-color); border-radius: 20px;
+            padding: 25px; box-shadow: 0 0 50px var(--accent-glow);
+        }
+        .protocol-list { list-style: none; margin-top: 20px; }
+        .protocol-item {
+            padding: 15px; border-bottom: 1px solid var(--surface-border);
+            cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between;
+        }
+        .protocol-item:hover { background: rgba(255,255,255,0.05); padding-left: 20px; color: var(--accent-color); }
+        .protocol-cat { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; margin-top: 15px; margin-bottom: 5px; letter-spacing: 1px; }
+
+        /* INPUT RANGE */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 14px; width: 14px; background: var(--text-primary);
+            border-radius: 50%; margin-top: -5px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body data-mode="focus" data-playing="true">
+
+    <div id="hiddenMenuOverlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="hidden-menu-container">
+            <h3 style="color: var(--accent-color);">Protocolos Avançados</h3>
+            <p style="font-size: 0.8rem; color: #888;">Selecione um protocolo neuro-otimizado.</p>
+            <ul class="protocol-list" id="protocolList"></ul>
+            <button onclick="document.getElementById('hiddenMenuOverlay').style.display='none'" style="margin-top:20px; width:100%; padding:10px; background:transparent; border:1px solid #555; color:white; border-radius:10px; cursor:pointer;">Fechar</button>
+        </div>
+    </div>
+
+    <canvas id="visualizerCanvas"></canvas>
+
+    <div class="app-container">
+        <header class="hud-top">
+            <div class="logo">FLOW PRO</div>
+            <div class="master-vol-container">
+                <span class="master-vol-label">Master</span>
+                <input type="range" class="master-slider" min="0" max="100" step="1" value="80" oninput="app.updateMaster(this.value)">
+                <span class="vol-value" id="masterValDisplay">80</span>
+            </div>
+        </header>
+
+        <section class="hero-section">
+            <div class="main-visualizer" id="mainCircle">
+                <button class="play-btn" id="playBtn" onclick="app.togglePlay()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
+                </button>
+            </div>
+            
+            <div class="mode-info">
+                <h2 class="mode-title" id="currentModeTitle">Foco Profundo</h2>
+                <p class="mode-desc" id="currentModeDesc">Camada densa de Brown Noise.</p>
+            </div>
+        </section>
+
+        <div>
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="app.setMode('focus')">
+                    <span class="mode-icon">🌌</span> <span class="mode-name">Foco</span>
+                </button>
+                <button class="mode-btn" onclick="app.setMode('study')">
+                    <span class="mode-icon">☁️</span> <span class="mode-name">Estudo</span>
+                </button>
+                <button class="mode-btn custom-mode" onclick="app.setMode('custom')" ondblclick="app.openHiddenMenu()">
+                    <span class="mode-icon">🎛️</span> <span class="mode-name">Padrão</span>
+                </button>
+                <button class="mode-btn" onclick="app.setMode('mask')">
+                    <span class="mode-icon">🛡️</span> <span class="mode-name">Máscara</span>
+                </button>
+                <button class="mode-btn" onclick="app.setMode('sleep')">
+                    <span class="mode-icon">🌙</span> <span class="mode-name">Sono</span>
+                </button>
+            </div>
+
+            <div class="control-bar">
+                <button class="icon-btn" onclick="ui.toggleDrawer('mixerDrawer')" title="Mixer">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-btn" onclick="ui.toggleDrawer('analysisDrawer')" title="Análise Neural">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-btn" onclick="app.toggleFullscreen()" title="Tela Cheia">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mixerDrawer" class="drawer">
+        <div class="drawer-header">
+            <div class="drawer-title">🎛️ Mixer (0-100)</div>
+            <button class="close-btn" onclick="ui.closeDrawers()">&times;</button>
+        </div>
+        <div class="drawer-content">
+            <div class="mixer-grid" id="mixerContainer"></div>
+        </div>
+    </div>
+
+    <div id="analysisDrawer" class="drawer">
+        <div class="drawer-header">
+            <div class="drawer-title">🧠 Sensor Espectral v4.5</div>
+            <button class="close-btn" onclick="ui.closeDrawers()">&times;</button>
+        </div>
+        <div class="drawer-content">
+            <div class="analysis-card">
+                <div style="font-weight: 600; color: var(--accent-color); margin-bottom: 5px;">Espectro em Tempo Real</div>
+                <p style="font-size: 0.75rem; color: var(--text-secondary);">Resolução de 40 barras por área (FFT 4096)</p>
+                
+                <div class="detailed-spectrum">
+                    
+                    <div class="spectrum-section-container">
+                        <div class="spec-header">
+                            <span class="spec-title low">Zona de Graves (20Hz - 250Hz)</span>
+                            <span class="spec-value" id="val-low">0%</span>
+                        </div>
+                        <div class="viz-bars-container bars-low" id="spec-low-container">
+                            </div>
+                    </div>
+
+                    <div class="spectrum-section-container">
+                        <div class="spec-header">
+                            <span class="spec-title mid">Zona de Médios (250Hz - 2.5kHz)</span>
+                            <span class="spec-value" id="val-mid">0%</span>
+                        </div>
+                        <div class="viz-bars-container bars-mid" id="spec-mid-container">
+                             </div>
+                    </div>
+
+                    <div class="spectrum-section-container">
+                        <div class="spec-header">
+                            <span class="spec-title high">Zona de Agudos (2.5kHz - 10kHz)</span>
+                            <span class="spec-value" id="val-high">0%</span>
+                        </div>
+                        <div class="viz-bars-container bars-high" id="spec-high-container">
+                             </div>
+                    </div>
+
+                </div>
+
+                <div id="detectionText" class="detection-status">Sistema em Standby</div>
+                
+                <div style="margin-top: 20px;">
+                    <button id="enableMicBtn" onclick="audio.enableMic()" style="width:100%; background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color); padding: 12px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; font-weight:600;">
+                        🎙️ Ativar Microfone (Neural Mode)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * 🧠 AUDIO ENGINE PRO v4.5 (Detailed FFT)
+         * ==========================================
+         */
+        class AudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.userMasterVolume = 80; // Scale 0-100
+                
+                this.analyser = null;
+                this.micNode = null;
+                this.micAnalyser = null;
+                
+                this.layers = {};
+                this.micEnabled = false;
+                this.micLevelGlobal = 0;
+                
+                // Neural State Logic
+                this.neuralState = {
+                    low: 0, mid: 0, high: 0,
+                    dominant: 'none',
+                    classification: 'Silence'
+                };
+
+                this.generators = {
+                    'brown': { type: 'noise', color: 'brown', filter: 150 },
+                    'pink': { type: 'noise', color: 'pink', filter: 0 },
+                    'white': { type: 'noise', color: 'white', filter: 0 },
+                    'grey': { type: 'noise', color: 'grey', filter: 0 },
+                    'violet': { type: 'noise', color: 'violet', filter: 0 },
+                    'rain': { type: 'synth-rain' },
+                    'wind': { type: 'synth-wind' },
+                    'ocean': { type: 'synth-ocean' },
+                    'forest': { type: 'synth-forest' },
+                    'night': { type: 'synth-night' }
+                };
+            }
+
+            init() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                
+                this.masterGain = this.ctx.createGain();
+                this.updateMasterGainNode();
+                
+                this.analyser = this.ctx.createAnalyser();
+                this.analyser.fftSize = 512;
+                this.masterGain.connect(this.analyser);
+                this.analyser.connect(this.ctx.destination);
+                
+                this.setupLayers();
+            }
+
+            setMasterVolume(val0to100) {
+                this.userMasterVolume = parseInt(val0to100);
+                this.updateMasterGainNode();
+            }
+
+            updateMasterGainNode() {
+                if (this.masterGain) {
+                    const vol = this.userMasterVolume / 100;
+                    this.masterGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.1);
+                }
+            }
+
+            setupLayers() {
+                for (const [key, config] of Object.entries(this.generators)) {
+                    const gain = this.ctx.createGain();
+                    gain.gain.value = 0;
+                    
+                    const dynamicGain = this.ctx.createGain();
+                    dynamicGain.gain.value = 1.0; 
+
+                    gain.connect(dynamicGain);
+                    dynamicGain.connect(this.masterGain);
+                    
+                    this.layers[key] = { 
+                        config: config, 
+                        gain: gain, 
+                        dynamicGain: dynamicGain, 
+                        node: null, 
+                        baseVolume: 0 
+                    };
+                }
+            }
+
+            createNoiseBuffer(type) {
+                const bufferSize = this.ctx.sampleRate * 2; 
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let lastOut = 0;
+
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    if (type === 'white') { data[i] = white * 0.5; } 
+                    else if (type === 'pink') {
+                        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+                        b0 = 0.99886 * b0 + white * 0.0555179;
+                        b1 = 0.99332 * b1 + white * 0.0750759;
+                        b2 = 0.96900 * b2 + white * 0.1538520;
+                        b3 = 0.86650 * b3 + white * 0.3104856;
+                        b4 = 0.55000 * b4 + white * 0.5329522;
+                        b5 = -0.7616 * b5 - white * 0.0168980;
+                        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + white * 0.5362) * 0.11;
+                    } 
+                    else if (type === 'brown') {
+                        data[i] = (lastOut + (0.02 * white)) / 1.02; lastOut = data[i]; data[i] *= 3.5;
+                    }
+                    else if (type === 'violet') { data[i] = (white - lastOut) * 0.5; lastOut = white; }
+                    else if (type === 'grey') {
+                        const pink = (lastOut + (0.02 * white)) / 1.02; lastOut = pink;
+                        data[i] = (white * 0.2) + (pink * 0.8);
+                    }
+                }
+                return buffer;
+            }
+
+            startLayer(key) {
+                const layer = this.layers[key];
+                if (layer.node) return;
+
+                let source = this.ctx.createBufferSource();
+                source.loop = true;
+
+                if (layer.config.type === 'noise') {
+                    source.buffer = this.createNoiseBuffer(layer.config.color);
+                    if (layer.config.filter > 0) {
+                        const f = this.ctx.createBiquadFilter();
+                        f.type = 'lowpass'; f.frequency.value = layer.config.filter;
+                        source.connect(f).connect(layer.gain);
+                    } else source.connect(layer.gain);
+                } 
+                else {
+                    source.buffer = this.createNoiseBuffer('pink'); 
+                    const filter = this.ctx.createBiquadFilter();
+                    let lfo, lfoG;
+
+                    if (layer.config.type === 'synth-rain') {
+                        filter.type = 'highpass'; filter.frequency.value = 400;
+                    } else if (layer.config.type === 'synth-ocean') {
+                        filter.type = 'lowpass'; filter.frequency.value = 300;
+                        lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.15;
+                        lfoG = this.ctx.createGain(); lfoG.gain.value = 200;
+                        lfo.connect(lfoG).connect(filter.frequency); lfo.start();
+                        layer.lfo = lfo;
+                    } else if (layer.config.type === 'synth-wind') {
+                        filter.type = 'bandpass'; filter.frequency.value = 400;
+                        lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.2;
+                        lfoG = this.ctx.createGain(); lfoG.gain.value = 150;
+                        lfo.connect(lfoG).connect(filter.frequency); lfo.start();
+                        layer.lfo = lfo;
+                    } else if (layer.config.type === 'synth-forest') {
+                        filter.type = 'highshelf'; filter.frequency.value = 1000; filter.gain.value = 10;
+                        source.buffer = this.createNoiseBuffer('white');
+                        lfo = this.ctx.createOscillator(); lfo.frequency.value = 1.5;
+                        lfoG = this.ctx.createGain(); lfoG.gain.value = 400;
+                        lfo.connect(lfoG).connect(filter.frequency); lfo.start();
+                        layer.lfo = lfo;
+                    } else if (layer.config.type === 'synth-night') {
+                        filter.type = 'highpass'; filter.frequency.value = 3000;
+                        lfo = this.ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 4;
+                        lfoG = this.ctx.createGain(); lfoG.gain.value = 1000; 
+                        lfo.connect(lfoG).connect(filter.frequency); lfo.start();
+                        layer.lfo = lfo;
+                    }
+                    source.connect(filter).connect(layer.gain);
+                }
+                source.start();
+                layer.node = source;
+            }
+
+            stopLayer(key) {
+                const layer = this.layers[key];
+                if (layer.node) {
+                    try { layer.node.stop(); layer.node.disconnect(); } catch(e){}
+                    if(layer.lfo) { layer.lfo.stop(); layer.lfo.disconnect(); }
+                    layer.node = null;
+                }
+            }
+
+            setLayerVolume(key, vol0to100) {
+                const layer = this.layers[key];
+                layer.baseVolume = vol0to100;
+                
+                const vol0to1 = vol0to100 / 100;
+                
+                if (vol0to1 > 0 && !layer.node) this.startLayer(key);
+                layer.gain.gain.setTargetAtTime(vol0to1, this.ctx.currentTime, 0.3);
+                if (vol0to1 === 0) setTimeout(() => { if(layer.gain.gain.value < 0.01) this.stopLayer(key); }, 1000);
+            }
+
+            togglePlay(shouldPlay) {
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                if (shouldPlay) {
+                    this.updateMasterGainNode();
+                } else {
+                    this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
+                }
+            }
+
+            // --- NEURAL MIC ENGINE (4096 FFT with Detailed Bars) ---
+            async enableMic() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const source = this.ctx.createMediaStreamSource(stream);
+                    
+                    this.micAnalyser = this.ctx.createAnalyser();
+                    this.micAnalyser.fftSize = 4096; // 2048 bins, ~10.7Hz per bin
+                    this.micAnalyser.smoothingTimeConstant = 0.8;
+                    
+                    source.connect(this.micAnalyser);
+                    this.micEnabled = true;
+                    
+                    const btn = document.getElementById('enableMicBtn');
+                    btn.innerHTML = "ATIVO: Monitoramento Neural";
+                    btn.style.background = "var(--accent-color)";
+                    btn.style.color = "var(--bg-color)";
+                    
+                    app.initSpectrumBars(); // Create the DOM elements
+                    this.micLoop();
+                } catch (e) { alert("Erro de Permissão ou Hardware: " + e); }
+            }
+
+            micLoop() {
+                if (!this.micEnabled) return;
+
+                const bufferLength = this.micAnalyser.frequencyBinCount;
+                const data = new Uint8Array(bufferLength);
+                this.micAnalyser.getByteFrequencyData(data);
+                
+                // Helper to get specific bin value
+                const getVal = (i) => data[i] || 0;
+
+                // --- 1. DETAILED VISUALIZATION (Mapping specific bins to bars) ---
+                // We have 40 bars per section.
+                // Low: 20Hz - 250Hz. Bins ~2 to ~23. Total 21 bins. We have 40 bars. Overkill, so we interpolate or repeat.
+                // Better: Low ends at 250Hz. Let's extend "Low" visual to 400Hz (Bins 2 to 37).
+                
+                // Update Low Bars (approx bin 2 to 42)
+                app.updateSpectrumBars('low', data, 2, 42);
+
+                // Update Mid Bars (400Hz to 3000Hz) -> Bins 37 to ~280.
+                // Step size approx 6 bins per bar.
+                app.updateSpectrumBars('mid', data, 42, 280);
+
+                // Update High Bars (3000Hz to 12000Hz) -> Bins 280 to 1120.
+                // Step size approx 21 bins per bar.
+                app.updateSpectrumBars('high', data, 280, 1100);
+
+
+                // --- 2. LOGIC CALCULATION (Same as before for masking) ---
+                const getEnergy = (start, end) => {
+                    let sum = 0;
+                    for(let i=start; i<end; i++) sum += data[i];
+                    return sum / (end - start);
+                };
+
+                let rawLow = getEnergy(2, 40);
+                let rawMid = getEnergy(40, 250);
+                let rawHigh = getEnergy(250, 1000);
+
+                this.neuralState.low = Math.min(rawLow * 1.2, 100);
+                this.neuralState.mid = Math.min(rawMid * 1.4, 100);
+                this.neuralState.high = Math.min(rawHigh * 1.6, 100);
+                
+                // Update Text Values
+                document.getElementById('val-low').innerText = Math.round(this.neuralState.low) + '%';
+                document.getElementById('val-mid').innerText = Math.round(this.neuralState.mid) + '%';
+                document.getElementById('val-high').innerText = Math.round(this.neuralState.high) + '%';
+
+                this.micLevelGlobal = (rawLow + rawMid + rawHigh) / 3;
+
+                // Neural Classification Logic
+                const noiseFloor = 15;
+                let classification = "Ambiente Estável";
+                let dom = 'none';
+
+                if (rawLow > noiseFloor || rawMid > noiseFloor || rawHigh > noiseFloor) {
+                    if (rawLow > rawMid && rawLow > rawHigh) {
+                        dom = 'low';
+                        classification = "Ruído Grave (Trânsito/Motor)";
+                    } else if (rawMid > rawLow && rawMid > rawHigh) {
+                        dom = 'mid';
+                        classification = "Voz Detectada (Fala)";
+                    } else {
+                        dom = 'high';
+                        classification = "Interferência Aguda";
+                    }
+                }
+
+                this.neuralState.dominant = dom;
+                this.neuralState.classification = classification;
+
+                this.applyMaskingLogic(dom);
+                this.updateMicStatusUI();
+                requestAnimationFrame(() => this.micLoop());
+            }
+
+            applyMaskingLogic(dom) {
+                const now = this.ctx.currentTime;
+                const ramp = 2.0; 
+                let boosts = { brown: 1.0, pink: 1.0, white: 1.0, grey: 1.0, violet: 1.0 };
+
+                if (dom === 'low') {
+                    boosts.grey = 1.35; boosts.pink = 1.2; boosts.brown = 0.7; 
+                } else if (dom === 'mid') {
+                    boosts.white = 1.4; boosts.violet = 1.3; boosts.pink = 0.9;
+                } else if (dom === 'high') {
+                    boosts.brown = 1.4; boosts.white = 0.6;
+                }
+
+                for (const key in boosts) {
+                    if (this.layers[key]) {
+                        this.layers[key].dynamicGain.gain.setTargetAtTime(boosts[key], now, ramp);
+                    }
+                }
+            }
+
+            updateMicStatusUI() {
+                const statusBox = document.getElementById('detectionText');
+                statusBox.innerText = this.neuralState.classification;
+                
+                if (this.neuralState.classification !== "Ambiente Estável") {
+                    statusBox.classList.add('active');
+                    if(this.neuralState.dominant === 'low') statusBox.style.color = "var(--spec-low)";
+                    if(this.neuralState.dominant === 'mid') statusBox.style.color = "var(--spec-mid)";
+                    if(this.neuralState.dominant === 'high') statusBox.style.color = "var(--spec-high)";
+                } else {
+                    statusBox.classList.remove('active');
+                    statusBox.style.color = "var(--text-primary)";
+                }
+            }
+        }
+
+        /**
+         * ==========================================
+         * 🎨 VISUAL ENGINE
+         * ==========================================
+         */
+        class Visualizer {
+            constructor(audioEngine) {
+                this.audio = audioEngine;
+                this.canvas = document.getElementById('visualizerCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.time = 0;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            draw() {
+                if (!this.audio.analyser) return;
+                
+                let speedBoost = 0;
+                if(this.audio.micEnabled) speedBoost = (this.audio.micLevelGlobal / 1000); 
+
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.time += 0.004 + speedBoost; 
+
+                const styles = getComputedStyle(document.body);
+                const c1 = styles.getPropertyValue('--aurora-1').trim();
+                const c2 = styles.getPropertyValue('--aurora-2').trim();
+
+                for (let i = 0; i < 3; i++) {
+                    this.ctx.beginPath();
+                    this.ctx.fillStyle = i % 2 === 0 ? c1 : c2;
+                    this.ctx.globalAlpha = 0.4;
+                    this.ctx.moveTo(0, this.canvas.height);
+                    for (let x = 0; x <= this.canvas.width; x += 60) {
+                        const y = Math.sin(x * 0.002 + this.time + i) * 150 + Math.cos(x * 0.005 - this.time) * 60;
+                        this.ctx.lineTo(x, this.canvas.height / 1.6 + y);
+                    }
+                    this.ctx.lineTo(this.canvas.width, this.canvas.height);
+                    this.ctx.lineTo(0, this.canvas.height);
+                    this.ctx.fill();
+                }
+                requestAnimationFrame(() => this.draw());
+            }
+        }
+
+        /**
+         * ==========================================
+         * ⚙️ APP LOGIC
+         * ==========================================
+         */
+        class App {
+            constructor() {
+                this.isPlaying = true;
+                this.currentMode = 'focus';
+                this.barCount = 40; // Bars per section
+                this.bars = { low: [], mid: [], high: [] };
+                
+                this.presets = {
+                    'focus': {
+                        title: "Foco Profundo",
+                        desc: "Hiperconcentração. Estabilidade cognitiva.",
+                        mix: { brown: 65, grey: 20, violet: 10, wind: 5, pink: 0, white: 0, rain: 0, ocean: 0, forest: 0, night: 0 }
+                    },
+                    'study': {
+                        title: "Estudo & Memória",
+                        desc: "Retenção de informação e conforto prolongado.",
+                        mix: { pink: 50, grey: 25, forest: 15, ocean: 10, brown: 0, white: 0, violet: 0, rain: 0, wind: 0, night: 0 }
+                    },
+                    'mask': {
+                        title: "Máscara Ativa",
+                        desc: "Bloqueio de vozes e ruído urbano.",
+                        mix: { white: 40, pink: 25, brown: 20, wind: 15, grey: 0, violet: 0, rain: 0, ocean: 0, forest: 0, night: 0 }
+                    },
+                    'sleep': {
+                        title: "Sono Dourado",
+                        desc: "Indução delta e relaxamento profundo.",
+                        mix: { brown: 45, rain: 30, night: 15, pink: 10, white: 0, grey: 0, violet: 0, wind: 0, ocean: 0, forest: 0 }
+                    },
+                    'custom': {
+                        title: "Modo Padrão",
+                        desc: "Dê duplo clique para acessar 15 Protocolos Ocultos.",
+                        mix: null 
+                    }
+                };
+
+                this.hiddenProtocols = [
+                    { cat: "Alta Performance", name: "Flow Criativo", mix: { pink: 45, forest: 35, wind: 20 } },
+                    { cat: "Alta Performance", name: "Lógica Profunda", mix: { brown: 70, grey: 30 } },
+                    { cat: "Alta Performance", name: "Anti-Fadiga", mix: { grey: 50, pink: 40, violet: 10 } },
+                    { cat: "Regulação Emocional", name: "Ansiedade Zero", mix: { brown: 50, rain: 30, ocean: 20 } },
+                    { cat: "Regulação Emocional", name: "Reset Mental", mix: { grey: 60, ocean: 40 } },
+                    { cat: "Contextual", name: "Foco Urbano", mix: { brown: 40, white: 35, wind: 25 } },
+                    { cat: "Contextual", name: "Descompressão", mix: { ocean: 45, pink: 35, rain: 20 } }
+                ];
+            }
+
+            init() {
+                audio.init();
+                visualizer = new Visualizer(audio);
+                visualizer.draw();
+                
+                this.buildMixerUI();
+                this.buildHiddenMenu();
+                this.setMode('focus');
+                
+                this.togglePlay();
+                document.body.addEventListener('click', () => { if (audio.ctx.state === 'suspended') audio.ctx.resume(); }, { once: true });
+                document.body.addEventListener('touchstart', () => { if (audio.ctx.state === 'suspended') audio.ctx.resume(); }, { once: true });
+            }
+
+            initSpectrumBars() {
+                const createBars = (type) => {
+                    const container = document.getElementById(`spec-${type}-container`);
+                    container.innerHTML = '';
+                    this.bars[type] = [];
+                    for(let i=0; i<this.barCount; i++) {
+                        const bar = document.createElement('div');
+                        bar.className = 'viz-bar';
+                        bar.style.height = '5%';
+                        container.appendChild(bar);
+                        this.bars[type].push(bar);
+                    }
+                };
+                createBars('low');
+                createBars('mid');
+                createBars('high');
+            }
+
+            updateSpectrumBars(type, dataArray, startBin, endBin) {
+                if(!this.bars[type].length) return;
+                
+                const range = endBin - startBin;
+                const step = range / this.barCount;
+                
+                for(let i=0; i<this.barCount; i++) {
+                    // Simple sampling or averaging around the step
+                    const index = Math.floor(startBin + (i * step));
+                    const val = dataArray[index]; 
+                    // Add some height calculation logic so it looks good (0-255 -> 0-100%)
+                    const h = Math.min((val / 255) * 100, 100);
+                    this.bars[type][i].style.height = h + '%';
+                }
+            }
+
+            togglePlay() {
+                this.isPlaying = !this.isPlaying;
+                if (audio.ctx && audio.ctx.state === 'suspended') this.isPlaying = true; 
+                audio.togglePlay(this.isPlaying);
+                const btnIcon = this.isPlaying ? '<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>' : '<path d="M8 5v14l11-7z"/>';
+                document.getElementById('playBtn').querySelector('svg').innerHTML = btnIcon;
+                document.body.setAttribute('data-playing', this.isPlaying);
+            }
+
+            updateMaster(val) {
+                document.getElementById('masterValDisplay').innerText = val;
+                audio.setMasterVolume(val);
+            }
+
+            updateChannel(key, val) {
+                document.getElementById(`val-${key}`).innerText = val;
+                audio.setLayerVolume(key, parseInt(val));
+            }
+
+            setMode(modeKey) {
+                this.currentMode = modeKey;
+                const preset = this.presets[modeKey];
+                
+                document.getElementById('currentModeTitle').innerText = preset.title;
+                document.getElementById('currentModeDesc').innerText = preset.desc;
+                document.body.setAttribute('data-mode', modeKey);
+                
+                document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+                const btn = document.querySelector(`.mode-btn[onclick="app.setMode('${modeKey}')"]`);
+                if(btn) btn.classList.add('active');
+
+                if (modeKey === 'custom') return;
+
+                for(let key in audio.layers) {
+                    audio.setLayerVolume(key, 0);
+                    const slider = document.getElementById(`slider-${key}`);
+                    if(slider) { slider.value = 0; document.getElementById(`val-${key}`).innerText = 0; }
+                }
+
+                for (const [sound, vol] of Object.entries(preset.mix)) {
+                    audio.setLayerVolume(sound, vol);
+                    const slider = document.getElementById(`slider-${sound}`);
+                    if(slider) { slider.value = vol; document.getElementById(`val-${sound}`).innerText = vol; }
+                }
+            }
+
+            openHiddenMenu() { document.getElementById('hiddenMenuOverlay').style.display = 'flex'; }
+
+            loadHiddenProtocol(index) {
+                const p = this.hiddenProtocols[index];
+                document.getElementById('hiddenMenuOverlay').style.display = 'none';
+                document.getElementById('currentModeTitle').innerText = p.name;
+                document.getElementById('currentModeDesc').innerText = "Protocolo Ativo: " + p.cat;
+                
+                for(let key in audio.layers) {
+                    audio.setLayerVolume(key, 0);
+                    const slider = document.getElementById(`slider-${key}`);
+                    if(slider) { slider.value = 0; document.getElementById(`val-${key}`).innerText = 0; }
+                }
+                for (const [sound, vol] of Object.entries(p.mix)) {
+                    audio.setLayerVolume(sound, vol);
+                    const slider = document.getElementById(`slider-${sound}`);
+                    if(slider) { slider.value = vol; document.getElementById(`val-${sound}`).innerText = vol; }
+                }
+                if(!this.isPlaying) this.togglePlay();
+            }
+
+            buildHiddenMenu() {
+                const list = document.getElementById('protocolList');
+                let lastCat = '';
+                this.hiddenProtocols.forEach((p, index) => {
+                    if(p.cat !== lastCat) {
+                        const catHeader = document.createElement('div');
+                        catHeader.className = 'protocol-cat';
+                        catHeader.innerText = p.cat;
+                        list.appendChild(catHeader);
+                        lastCat = p.cat;
+                    }
+                    const li = document.createElement('li');
+                    li.className = 'protocol-item';
+                    li.innerHTML = `<span>${p.name}</span> <span style="font-size:0.7rem; opacity:0.6;">▶</span>`;
+                    li.onclick = () => this.loadHiddenProtocol(index);
+                    list.appendChild(li);
+                });
+            }
+            
+            toggleFullscreen() {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else if (document.exitFullscreen) document.exitFullscreen();
+            }
+
+            buildMixerUI() {
+                const container = document.getElementById('mixerContainer');
+                const labels = {
+                    'brown': 'Brown', 'pink': 'Pink', 'white': 'White', 'grey': 'Grey', 'violet': 'Violet',
+                    'rain': 'Chuva', 'wind': 'Vento', 'ocean': 'Mar', 'forest': 'Flor.', 'night': 'Noite'
+                };
+                container.innerHTML = '';
+                for (const key of Object.keys(audio.generators)) {
+                    const div = document.createElement('div');
+                    div.className = 'channel-strip';
+                    div.innerHTML = `
+                        <div class="channel-name">${labels[key]}</div>
+                        <div class="channel-val" id="val-${key}">0</div>
+                        <input type="range" id="slider-${key}" min="0" max="100" step="1" value="0" 
+                            oninput="app.updateChannel('${key}', this.value)">
+                    `;
+                    container.appendChild(div);
+                }
+            }
+        }
+
+        class UIManager {
+            toggleDrawer(id) {
+                const d = document.getElementById(id);
+                const isOpen = d.classList.contains('open');
+                this.closeDrawers();
+                if (!isOpen) d.classList.add('open');
+            }
+            closeDrawers() { document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open')); }
+        }
+
+        const audio = new AudioEngine();
+        const app = new App();
+        const ui = new UIManager();
+        let visualizer;
+
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>
